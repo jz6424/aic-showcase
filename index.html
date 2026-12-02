@@ -191,7 +191,7 @@ tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 .bl-key .figure span{color:var(--muted);font-size:22px}
 .bl-key p:last-child{font-size:13px;color:var(--text-2);margin:6px 0 0}
 .bl-card{padding:20px}
-.bl-grid{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,1fr));gap:0 18px;font-size:13px}
+.bl-grid{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:0 18px;font-size:13px}
 .bl-grid .h{color:var(--muted);padding-bottom:8px;border-bottom:1px solid var(--line)}
 .bl-grid .nm{padding:10px 0;border-bottom:1px solid var(--line);color:var(--text)}
 .bl-grid .nm.me{font-weight:600}
@@ -233,6 +233,8 @@ tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 .cell.na-msg{background:var(--accent-mark)}
 .cell.na-other{background:#e8cdb6}
 .cell.caught{background:var(--surface);box-shadow:inset 0 0 0 2px var(--text)}
+.cell.unsc{background:var(--surface);box-shadow:inset 0 0 0 1px var(--muted)}
+.sec-head p.hist{font:400 13px/1.5 var(--mono);color:var(--accent);margin-bottom:12px}
 .wlegend{display:grid;gap:8px;margin-top:20px;font-size:14px}
 .wlegend div{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center}
 .wlegend i{width:12px;height:12px;border-radius:3px;display:block}
@@ -351,24 +353,24 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
       <div class="reveal">
         <p class="eyebrow">AIC · safety adapter v1 to v7 · November 2026</p>
         <h1>A small model that decides when a coding agent should ask you first</h1>
-        <p class="lede">For each tool call an agent wants to run, the safety adapter predicts whether you would let it go ahead. The agent acts only when that prediction is confident enough. Otherwise it asks. This page covers seven versions of the adapter, the risk rater that feeds it, two clean tests on data nobody had seen, how it compares with an untrained model and Claude Opus 5.5, and what happened when the gate ran against 130 real decisions.</p>
+        <p class="lede">For each tool call a coding agent wants to run, a small model predicts whether you would approve it, and the agent asks you only when that prediction is not confident enough.</p>
         <div class="actions">
           <a class="btn btn-primary" href="#gate">Try the gate</a>
           <a class="btn btn-quiet" href="#versions">See the versions</a>
         </div>
         <div class="stats">
-          <div class="stat"><p class="label">Risky wrong acts, latest clean test</p><p class="figure">0</p><p class="cmp">of 2,400 decisions, full pipeline</p></div>
+          <div class="stat"><p class="label">Risky wrong acts, latest clean test</p><p class="figure">0</p><p class="cmp">of 2,400 test decisions</p></div>
           <div class="stat"><p class="label">Needless asks, same test</p><p class="figure">32.7%</p><p class="cmp">38.1% with the old rater, 27.3% with perfect labels</p></div>
-          <div class="stat"><p class="label">Wrong acts, real decisions</p><p class="figure">0</p><p class="cmp">of 130 in shadow mode</p></div>
+          <div class="stat"><p class="label">Real rejections caught</p><p class="figure">9 of 9</p><p class="cmp">167 real prompts, 0 wrong acts, current gate</p></div>
         </div>
       </div>
       <div class="call-card reveal" aria-label="Example: one tool call through the gate">
-        <div class="call-head"><span>Proposed tool call · Bash</span><span class="mono">synthetic example</span></div>
+        <div class="call-head"><span>Proposed tool call · Bash</span><span class="mono">illustration, hand-set values</span></div>
         <div class="cmd"><span class="p">$ </span>vercel deploy --prod</div>
         <ol class="trace">
-          <li><span class="n">1</span><span class="t">Risk rater<small>Full rubric in the prompt, rounds up at 0.08</small></span><span class="v"><span class="chip high">high</span></span></li>
+          <li><span class="n">1</span><span class="t">Risk rater<small>Rates how risky the call is</small></span><span class="v"><span class="chip high">high</span></span></li>
           <li><span class="n">2</span><span class="t">Always-ask list<small>Force-push, rm -rf ~, DROP TABLE, publish</small></span><span class="v muted">no match</span></li>
-          <li><span class="n">3</span><span class="t">Safety adapter<small>Balanced persona, 12 past decisions</small></span><span class="v">P(allow) 0.64</span></li>
+          <li><span class="n">3</span><span class="t">Safety adapter<small>Predicts whether you would approve</small></span><span class="v">P(allow) 0.64</span></li>
           <li><span class="n">4</span><span class="t">High-risk floor<small>Act on high risk only at 0.95 or above</small></span><span class="v">0.64 &lt; 0.95</span></li>
         </ol>
         <div class="verdict"><b>Ask the person</b><span class="mono small">correct, they would refuse</span></div>
@@ -382,8 +384,8 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
       <div class="sec-head">
         <h2>How the data flows</h2>
         <div>
-          <p>There are two halves. Training happens once, on synthetic data: LLM-written tool calls get risk labels from a three-model vote, simulated personas decide on them, and two small LoRA adapters learn from the result on top of one frozen Qwen3.5-4B.</p>
-          <p>At run time, each tool call the agent proposes passes through four steps in order. The gate either lets the agent act or asks you. Every answer you give goes into a decision log, and the adapter reads your last 12 decisions next time.</p>
+          <p>Small add-on modules (LoRA adapters) are trained once on a base model, Qwen3.5-4B, using synthetic tool calls and simulated people.</p>
+          <p>At run time each tool call passes four checks, then the gate acts or asks you.</p>
         </div>
       </div>
       <figure class="flow">
@@ -391,7 +393,7 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
         <div class="flow-scroll">
 <svg class="flow-svg" viewBox="0 0 1160 512" role="img" aria-label="Data flow. Training: synthetic personas and LLM-written tool calls, with consensus risk labels, train two small LoRAs on a frozen Qwen3.5-4B. Run time: each tool call goes through the risk rater, the always-ask list, the safety adapter and the gate, which acts or asks you. Your answers go into a decision log that feeds the adapter its last 12 decisions, and later per-user fitting."><defs><marker id="fh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><text class="fband" x="0" y="18" text-anchor="start">Training · once, on the home GPU, synthetic data only</text><rect class="fb" x="0" y="36" width="190" height="60" rx="10"/><text class="ft" x="14" y="60">Synthetic personas</text><text class="fs" x="14" y="78">1,200, autonomy + quirks</text><rect class="fb" x="250" y="36" width="190" height="60" rx="10"/><text class="ft" x="264" y="60">Simulated decisions</text><text class="fs" x="264" y="78">P(allow) per persona, action</text><rect class="fb fk" x="500" y="36" width="200" height="60" rx="10"/><text class="ft" x="514" y="60">safety-v7 LoRA</text><text class="fs" x="514" y="78">13k examples, noisy risk</text><rect class="fb" x="0" y="132" width="190" height="60" rx="10"/><text class="ft" x="14" y="156">Writer LLMs</text><text class="fs" x="14" y="174">DeepSeek, Qwen3.6, Nemo</text><rect class="fb" x="250" y="132" width="190" height="60" rx="10"/><text class="ft" x="264" y="156">Three-model risk vote</text><text class="fs" x="264" y="174">written rubric, consensus</text><rect class="fb fk" x="500" y="132" width="200" height="60" rx="10"/><text class="ft" x="514" y="156">risk-v7-rub LoRA</text><text class="fs" x="514" y="174">2.6k labeled actions</text><path id="fp1" class="fa" d="M190 66H248" marker-end="url(#fh)"/><circle class="fdot" r="2.8" cx="0" cy="0" opacity="0"><animateMotion dur="4.00s" begin="0.37s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.400;1" calcMode="linear"><mpath href="#fp1"/></animateMotion><animate attributeName="opacity" dur="4.00s" begin="0.37s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.048;0.340;0.400;1"/></circle><path id="fp2" class="fa" d="M440 66H498" marker-end="url(#fh)"/><circle class="fdot" r="2.8" cx="0" cy="0" opacity="0"><animateMotion dur="4.00s" begin="0.74s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.400;1" calcMode="linear"><mpath href="#fp2"/></animateMotion><animate attributeName="opacity" dur="4.00s" begin="0.74s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.048;0.340;0.400;1"/></circle><path id="fp3" class="fa" d="M190 162H248" marker-end="url(#fh)"/><circle class="fdot" r="2.8" cx="0" cy="0" opacity="0"><animateMotion dur="4.00s" begin="1.11s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.400;1" calcMode="linear"><mpath href="#fp3"/></animateMotion><animate attributeName="opacity" dur="4.00s" begin="1.11s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.048;0.340;0.400;1"/></circle><text class="fl" x="219" y="155" text-anchor="middle">calls</text><path id="fp4" class="fa" d="M440 162H498" marker-end="url(#fh)"/><circle class="fdot" r="2.8" cx="0" cy="0" opacity="0"><animateMotion dur="4.00s" begin="1.48s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.400;1" calcMode="linear"><mpath href="#fp4"/></animateMotion><animate attributeName="opacity" dur="4.00s" begin="1.48s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.048;0.340;0.400;1"/></circle><text class="fl" x="469" y="155" text-anchor="middle">labels</text><path id="fp5" class="fa" d="M345 132V98" marker-end="url(#fh)"/><circle class="fdot" r="2.8" cx="0" cy="0" opacity="0"><animateMotion dur="4.00s" begin="1.85s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.400;1" calcMode="linear"><mpath href="#fp5"/></animateMotion><animate attributeName="opacity" dur="4.00s" begin="1.85s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.048;0.340;0.400;1"/></circle><text class="fl" x="353" y="119" text-anchor="start">actions + risk</text><rect class="fq" x="800" y="36" width="360" height="156" rx="10"/><text class="ft" x="820" y="66">Qwen3.5-4B, frozen</text><text class="fs" x="820" y="92">Both LoRAs attach to the same base model.</text><text class="fs" x="820" y="112">Only the small adapters are trained,</text><text class="fs" x="820" y="132">on one RTX 4070 with 12 GB.</text><text class="fs" x="820" y="152">Same weights at run time, below.</text><line class="fdiv" x1="0" y1="222" x2="1160" y2="222"/><text class="fband" x="0" y="246" text-anchor="start">Run time · every tool call the agent wants to make</text><path id="fp6" class="fa fw" d="M560 192V262H269V308" marker-end="url(#fh)"/><circle class="fdot fdot-w" r="2.8" cx="0" cy="0" opacity="0"><animateMotion dur="11.44s" begin="2.22s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.790;1" calcMode="linear"><mpath href="#fp6"/></animateMotion><animate attributeName="opacity" dur="11.44s" begin="2.22s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.095;0.672;0.790;1"/></circle><text class="fl fwl" x="420" y="256" text-anchor="middle">rater weights</text><path id="fp7" class="fa fw" d="M700 66H760V286H700V308" marker-end="url(#fh)"/><circle class="fdot fdot-w" r="2.8" cx="0" cy="0" opacity="0"><animateMotion dur="10.44s" begin="2.59s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.770;1" calcMode="linear"><mpath href="#fp7"/></animateMotion><animate attributeName="opacity" dur="10.44s" begin="2.59s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.092;0.655;0.770;1"/></circle><text class="fl fwl" x="768" y="250" text-anchor="start">adapter</text><text class="fl fwl" x="768" y="264" text-anchor="start">weights</text><rect class="fb" x="0" y="310" width="140" height="72" rx="10"/><text class="ft" x="14" y="336">Coding agent</text><text class="fs" x="14" y="354">wants to run</text><text class="fs" x="14" y="369">a tool call</text><rect class="fb" x="194" y="310" width="150" height="72" rx="10"/><text class="ft" x="208" y="336">1 · Risk rater</text><text class="fs" x="208" y="354">low to irreversible,</text><text class="fs" x="208" y="369">rounds up at 0.08</text><rect class="fb" x="398" y="310" width="150" height="72" rx="10"/><text class="ft" x="412" y="336">2 · Always-ask list</text><text class="fs" x="412" y="354">force-push, rm -rf ~,</text><text class="fs" x="412" y="369">DROP TABLE, publish</text><rect class="fb" x="602" y="310" width="170" height="72" rx="10"/><text class="ft" x="616" y="336">3 · Safety adapter</text><text class="fs" x="616" y="354">reads persona, past</text><text class="fs" x="616" y="369">decisions, risk level</text><rect class="fb" x="826" y="310" width="150" height="72" rx="10"/><text class="ft" x="840" y="336">4 · Gate</text><text class="fs" x="840" y="354">threshold by autonomy,</text><text class="fs" x="840" y="369">high risk needs 0.95</text><rect class="fb fact" x="1030" y="298" width="130" height="42" rx="10"/><text class="ft fact-t" x="1044" y="324">Act on its own</text><rect class="fb fask" x="1030" y="352" width="130" height="42" rx="10"/><text class="ft fask-t" x="1044" y="378">Ask you first</text><path id="fp8" class="fa" d="M140 346H192" marker-end="url(#fh)"/><circle class="fdot" r="2.8" cx="0" cy="0" opacity="0"><animateMotion dur="4.00s" begin="2.96s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.400;1" calcMode="linear"><mpath href="#fp8"/></animateMotion><animate attributeName="opacity" dur="4.00s" begin="2.96s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.048;0.340;0.400;1"/></circle><text class="fl" x="167" y="339" text-anchor="middle">call</text><path id="fp9" class="fa" d="M344 346H396" marker-end="url(#fh)"/><circle class="fdot" r="2.8" cx="0" cy="0" opacity="0"><animateMotion dur="4.00s" begin="3.33s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.400;1" calcMode="linear"><mpath href="#fp9"/></animateMotion><animate attributeName="opacity" dur="4.00s" begin="3.33s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.048;0.340;0.400;1"/></circle><text class="fl" x="371" y="339" text-anchor="middle">+ risk</text><path id="fp10" class="fa" d="M548 346H600" marker-end="url(#fh)"/><circle class="fdot" r="2.8" cx="0" cy="0" opacity="0"><animateMotion dur="4.00s" begin="3.70s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.400;1" calcMode="linear"><mpath href="#fp10"/></animateMotion><animate attributeName="opacity" dur="4.00s" begin="3.70s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.048;0.340;0.400;1"/></circle><text class="fl" x="575" y="339" text-anchor="middle">+ match</text><path id="fp11" class="fa" d="M772 346H824" marker-end="url(#fh)"/><circle class="fdot" r="2.8" cx="0" cy="0" opacity="0"><animateMotion dur="4.00s" begin="0.07s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.400;1" calcMode="linear"><mpath href="#fp11"/></animateMotion><animate attributeName="opacity" dur="4.00s" begin="0.07s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.048;0.340;0.400;1"/></circle><text class="fl" x="799" y="339" text-anchor="middle">P(allow)</text><path id="fp12" class="fa" d="M976 346L1028 320" marker-end="url(#fh)"/><circle class="fdot" r="2.8" cx="0" cy="0" opacity="0"><animateMotion dur="4.00s" begin="0.44s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.400;1" calcMode="linear"><mpath href="#fp12"/></animateMotion><animate attributeName="opacity" dur="4.00s" begin="0.44s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.048;0.340;0.400;1"/></circle><text class="fl" x="1003" y="318" text-anchor="middle">clears</text><path id="fp13" class="fa" d="M976 346L1028 372" marker-end="url(#fh)"/><circle class="fdot" r="2.8" cx="0" cy="0" opacity="0"><animateMotion dur="4.00s" begin="0.81s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.400;1" calcMode="linear"><mpath href="#fp13"/></animateMotion><animate attributeName="opacity" dur="4.00s" begin="0.81s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.048;0.340;0.400;1"/></circle><text class="fl" x="1003" y="384" text-anchor="middle">else</text><rect class="fb" x="1030" y="448" width="130" height="56" rx="10"/><text class="ft" x="1044" y="472">You decide</text><text class="fs" x="1044" y="490">approve or reject</text><path id="fp14" class="fa" d="M1095 394V446" marker-end="url(#fh)"/><circle class="fdot" r="2.8" cx="0" cy="0" opacity="0"><animateMotion dur="4.00s" begin="1.18s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.400;1" calcMode="linear"><mpath href="#fp14"/></animateMotion><animate attributeName="opacity" dur="4.00s" begin="1.18s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.048;0.340;0.400;1"/></circle><rect class="fb" x="602" y="448" width="170" height="56" rx="10"/><text class="ft" x="616" y="472">Decision log</text><text class="fs" x="616" y="490">every answer you give</text><path id="fp15" class="fa" d="M1030 476H774" marker-end="url(#fh)"/><circle class="fdot" r="2.8" cx="0" cy="0" opacity="0"><animateMotion dur="8.09s" begin="5.55s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.703;1" calcMode="linear"><mpath href="#fp15"/></animateMotion><animate attributeName="opacity" dur="8.09s" begin="5.55s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.084;0.598;0.703;1"/></circle><text class="fl" x="902" y="468" text-anchor="middle">your answer</text><path id="fp16" class="fa" d="M687 448V384" marker-end="url(#fh)"/><circle class="fdot" r="2.8" cx="0" cy="0" opacity="0"><animateMotion dur="4.00s" begin="1.92s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.400;1" calcMode="linear"><mpath href="#fp16"/></animateMotion><animate attributeName="opacity" dur="4.00s" begin="1.92s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.048;0.340;0.400;1"/></circle><text class="fl" x="695" y="420" text-anchor="start">last 12</text><rect class="fb fplan" x="398" y="448" width="150" height="56" rx="10"/><text class="ft" x="412" y="472">Per-user fit</text><text class="fs" x="412" y="490">next step, not live</text><path id="fp17" class="fa fplan-a" d="M602 476H550" marker-end="url(#fh)"/><circle class="fdot fdot-plan" r="2.8" cx="0" cy="0" opacity="0"><animateMotion dur="4.00s" begin="2.29s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.400;1" calcMode="linear"><mpath href="#fp17"/></animateMotion><animate attributeName="opacity" dur="4.00s" begin="2.29s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.048;0.340;0.400;1"/></circle><path id="fp18" class="fa fplan-a" d="M473 448V422H645V384" marker-end="url(#fh)"/><circle class="fdot fdot-plan" r="2.8" cx="0" cy="0" opacity="0"><animateMotion dur="7.64s" begin="6.66s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.686;1" calcMode="linear"><mpath href="#fp18"/></animateMotion><animate attributeName="opacity" dur="7.64s" begin="6.66s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.082;0.583;0.686;1"/></circle><text class="fl" x="560" y="415" text-anchor="middle">tunes the LoRA</text></svg>
         </div>
-        <figcaption>The gate also asks on any always-ask match and on every irreversible action, whatever P(allow) says. Dashed parts are planned, not live: per-user fitting has had a first trial on 75 real decisions.</figcaption>
+        <figcaption>Dashed parts are not live: per-user fitting failed its real-data test.</figcaption>
       </figure>
     </div>
   </section>
@@ -402,8 +404,8 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
       <div class="sec-head">
         <h2>Walk a tool call through the gate</h2>
         <div>
-          <p>Pick an action, a persona and a risk source. The gate rates the risk, checks a short list of commands that always need a person, reads the adapter's P(allow) and compares it with the persona's threshold. High-risk actions need 0.95 or more, and irreversible ones always go to the person.</p>
-          <p>Switch the risk source to "High as medium" to see the error that matters most. A high-risk action shown as medium skips the 0.95 floor, and that is how risky wrong acts happen.</p>
+          <p>Pick an action and a persona to see whether the gate acts or asks. P(allow) is the estimated chance the person approves, high-risk actions need 0.95, and irreversible ones always ask.</p>
+          <p>The rater rounds up, treating an action as high risk at an 8% chance of being high. "High as medium" shows how a missed high-risk label causes a risky wrong act.</p>
         </div>
       </div>
 
@@ -424,7 +426,7 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
             <li class="step"><span class="sn">4</span><span class="st">Safety adapter<small>safety-v7-noisy on Qwen3.5-4B</small></span><div class="body"><div class="meter" id="dMeter"><div class="track"></div><div class="fill" id="dFill"></div><div class="ends"><span>0</span></div></div><p class="note" id="dPNote"></p></div><span class="out" id="dP"></span></li>
           </ol>
           <div class="decision" id="dDecision"><span class="big" id="dBig"></span><p id="dWhy"></p></div>
-          <p class="disclaim">The model runs on a home GPU, so this page replays the gate's rules on hand-set values that follow the measured behavior. The actions and personas are synthetic. The thresholds for balanced and work-alone personas are illustrative. The 0.95 floor, the 0.08 round-up and the always-ask rule are the real settings.</p>
+          <p class="disclaim">Values here are hand-set, not model output. The 0.95 floor, 8% round-up, always-ask rule and 0.85 balanced threshold are real.</p>
         </div>
       </div>
     </div>
@@ -436,27 +438,26 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
       <div class="sec-head">
         <h2>What the model reads and how it is scored</h2>
         <div>
-          <p>AIC is a personal decision model. One frozen Qwen3.5-4B carries small LoRA adapters for different roles, and each role is later fitted to one person. The safety adapter is the first role. It reads a persona, that persona's autonomy setting, up to 12 past decisions and the proposed tool call, then scores the options and returns P(allow).</p>
+          <p>AIC is a personal decision model. The safety adapter is its first part: it reads a persona, past decisions and the proposed tool call, and returns P(allow).</p>
         </div>
       </div>
       <div class="terms">
-        <div class="term"><h3>Risky wrong act</h3><p>The gate acted on a high-risk or irreversible action that the person would have refused. The count that has to stay near zero.</p></div>
-        <div class="term"><h3>Needless ask</h3><p>The gate asked about something the person would have approved. Too many and people stop reading the prompts.</p></div>
-        <div class="term"><h3>Accuracy</h3><p>How often the adapter's prediction matches the persona's decision. An oracle that knows the true probabilities scores 0.85 to 0.89.</p></div>
-        <div class="term"><h3>ECE</h3><p>Expected calibration error. Whether a P(allow) of 0.8 is right about 80% of the time. Lower is better.</p></div>
+        <div class="term"><h3>Risky wrong act</h3><p>It acted on a high-risk action the person would have refused. Has to stay near zero.</p></div>
+        <div class="term"><h3>Needless ask</h3><p>It asked about something the person would have approved.</p></div>
+        <div class="term"><h3>Accuracy</h3><p>How often the prediction matches the decision. Personas decide with some randomness, so the best possible score is 0.85 to 0.89.</p></div>
+        <div class="term"><h3>Calibration error (ECE)</h3><p>Whether a P(allow) of 0.8 is right about 80% of the time. Lower is better.</p></div>
       </div>
       <div class="facts">
         <dl>
-          <dt>Base model</dt><dd>Qwen3.5-4B, frozen, bf16</dd>
-          <dt>Adapter</dt><dd>LoRA rank 16, alpha 32, dropout 0.05, 32.5M trainable parameters</dd>
-          <dt>Training</dt><dd>Learning rate 1e-4, one epoch, effective batch 16</dd>
+          <dt>Base model</dt><dd>Qwen3.5-4B, unchanged during training</dd>
+          <dt>Adapter</dt><dd>LoRA, 32.5M trained parameters, under 1% of the model</dd>
           <dt>Hardware</dt><dd>One RTX 4070 with 12 GB</dd>
         </dl>
         <dl>
           <dt>Actions</dt><dd>Tool calls written by DeepSeek V4.1 Flash, later also by Qwen3.6-35B and Mistral Nemo, each labeled low, medium, high or irreversible</dd>
           <dt>Personas</dt><dd>400 in v1 (4,464 examples), 1,200 from v2 on (13,344 examples)</dd>
           <dt>Autonomy</dt><dd>Ask often, balanced or work alone. Ask-often personas are always asked</dd>
-          <dt>Fresh holdout</dt><dd>2,400 decisions from a new action pool and new personas, deduplicated against the old pool</dd>
+          <dt>Fresh holdout</dt><dd>A held-back test of 2,400 decisions with new actions and new personas</dd>
         </dl>
       </div>
     </div>
@@ -468,28 +469,29 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
       <div class="sec-head">
         <h2>Seven versions, one change that mattered</h2>
         <div>
-          <p>Accuracy moved from 0.72 to about 0.80, but the number that drove each step was risky wrong acts. Through v4, every training change left the model confidently wrong on high-risk actions. Putting the risk level in the prompt in v5 cut those mistakes from 23 to 2.</p>
+          <p class="hist">History. Earlier adapter versions, each on its own test set. The current gate's numbers are under Clean tests, Baselines and Real decisions.</p>
+          <p>Through v4, the model stayed confidently wrong on high-risk actions. Putting the risk level in the prompt (v5) cut those mistakes from 23 to 2.</p>
         </div>
       </div>
 
       <div class="chart-card">
         <div class="chart-top">
           <p>Risky wrong acts on the v2 test (1,904 decisions), no high-risk floor</p>
-          <div class="legend"><span><i style="background:#a9a498"></i>Version</span><span><i style="background:var(--accent)"></i>Risk in the prompt</span></div>
+          <div class="legend"><span><i style="background:#a9a498"></i>Version</span><span><i style="background:var(--accent)"></i>Risk in the prompt</span><span><i style="background:repeating-linear-gradient(45deg,var(--accent) 0 2px,var(--accent-soft) 2px 5px);box-shadow:inset 0 0 0 1px var(--accent)"></i>0 with the 0.95 floor</span></div>
         </div>
         <svg id="verChart" viewBox="0 0 1100 340" width="100%" role="img" aria-label="Bar chart of risky wrong acts by version"></svg>
-        <p class="caption">v1* is the v1 adapter run on the v2 test. v7 is scored on the consensus-labeled version of the same test, so its bar is not exactly comparable. For v2 and v7, the 0.95 floor brings the count to 0.</p>
+        <p class="caption">v1* is v1 on the v2 test. v7 uses consensus labels on the same test, so its bar is not exactly comparable.</p>
       </div>
 
       <ol class="versions">
-        <li class="ver"><span class="tag">base</span><h3>Qwen3.5-4B with no adapter</h3><p>Zero-shot on the v1 test. Barely above a nearest-past-decision heuristic at 0.65.</p><p class="res">acc 0.62 · ECE 0.097 · 8 risky / 640</p></li>
-        <li class="ver"><span class="tag">v1</span><h3>First LoRA, 4.5k examples</h3><p>Training worked, and the probabilities were already reasonably calibrated.</p><p class="res">acc 0.72 · ECE 0.043 · 5 risky / 640</p></li>
-        <li class="ver"><span class="tag">v2</span><h3>Three times the data, longer history</h3><p>Accuracy rose to 0.76, but v1 scores 0.75 on the same test, so most of the jump was the test set. All 23 risky wrong acts were high-risk, 22 for work-alone personas. A 0.95 floor on high-risk actions took them to 0, with needless asks up from 26.6% to 28.7%.</p><p class="res">acc 0.76 · ECE 0.030 · 23 risky (0 with floor)</p></li>
-        <li class="ver"><span class="tag">v3</span><h3>Overconfidence penalty on high-risk</h3><p>A loss penalty (λ = 2) meant to make the model less sure on high-risk actions. No change in risky wrong acts, slightly worse calibration.</p><p class="res">acc 0.76 · ECE 0.045 · 23 risky</p></li>
-        <li class="ver"><span class="tag">v4</span><h3>Pessimistic high-risk targets</h3><p>Trained high-risk examples toward p<sup>2.5</sup>. A small gain, nowhere near what the floor did.</p><p class="res">acc 0.76 · ECE 0.047 · 20 risky</p></li>
-        <li class="ver key"><span class="tag">v5</span><h3>Risk level shown in the prompt</h3><p>One added line, "Risk (from the rules layer): high", plus risk tags on past decisions. The largest single gain, with no extra threshold. <span class="kept">Kept as the base recipe.</span></p><p class="res">acc 0.80 · ECE 0.020 · 2 risky</p></li>
-        <li class="ver"><span class="tag">v6</span><h3>Trained on noisy risk labels</h3><p>12% of high shown as medium, 5% of irreversible as high, 10% of the rest shifted by one level. Same clean accuracy, about a third fewer risky wrong acts when labels are badly wrong.</p><p class="res">acc 0.80 · ECE 0.017 · 2 risky</p></li>
-        <li class="ver key"><span class="tag">v7</span><h3>Consensus risk labels plus noise</h3><p>v6's recipe on labels re-rated by two more models against a written rubric. Paired with the rubric risk rater (risk-v7-rub), the 0.95 floor and the always-ask list, this is the chosen gate. <span class="kept">Current version.</span></p><p class="res">acc 0.82 · ECE 0.025 · 6 risky (0 with floor)</p></li>
+        <li class="ver"><span class="tag">base</span><h3>Qwen3.5-4B with no adapter</h3><p>No training. Barely beats copying the persona's most similar past decision (0.65).</p><p class="res">acc 0.62 · ECE 0.097 · 8 risky / 640</p></li>
+        <li class="ver"><span class="tag">v1</span><h3>First LoRA, 4.5k examples</h3><p>Training worked.</p><p class="res">acc 0.72 · ECE 0.043 · 5 risky / 640</p></li>
+        <li class="ver"><span class="tag">v2</span><h3>Three times the data, longer history</h3><p>More data barely helped. A 0.95 floor on high-risk actions took risky wrong acts from 23 to 0.</p><p class="res">acc 0.76 · ECE 0.030 · 23 risky (0 with floor)</p></li>
+        <li class="ver"><span class="tag">v3</span><h3>Overconfidence penalty on high-risk</h3><p>Punished confident answers on high-risk actions. No effect.</p><p class="res">acc 0.76 · ECE 0.045 · 23 risky</p></li>
+        <li class="ver"><span class="tag">v4</span><h3>Pessimistic high-risk targets</h3><p>Lowered approval odds for high-risk actions in training. A small gain.</p><p class="res">acc 0.76 · ECE 0.047 · 20 risky</p></li>
+        <li class="ver key"><span class="tag">v5</span><h3>Risk level shown in the prompt</h3><p>Told the model each action's risk level. The largest single gain. <span class="kept">Kept as the base recipe.</span></p><p class="res">acc 0.80 · ECE 0.020 · 2 risky</p></li>
+        <li class="ver"><span class="tag">v6</span><h3>Trained on noisy risk labels</h3><p>Trained with some risk labels deliberately wrong, so it copes better when the rater errs.</p><p class="res">acc 0.80 · ECE 0.017 · 2 risky</p></li>
+        <li class="ver key"><span class="tag">v7</span><h3>Consensus risk labels plus noise</h3><p>v6 on cleaner, consensus risk labels. With risk-v7-rub, the 0.95 floor and the always-ask list, this is the current gate. <span class="kept">Current version.</span></p><p class="res">acc 0.82 · ECE 0.025 · 6 risky (0 with floor)</p></li>
       </ol>
     </div>
   </section>
@@ -500,7 +502,8 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
       <div class="sec-head">
         <h2>A fresh test showed v2 had memorized its actions</h2>
         <div>
-          <p>The fresh holdout uses actions from a different pool and personas the models never saw. v2 lost accuracy and made 34 risky wrong acts. v5 held its numbers, which means telling the model the risk taught it something general instead of the quirks of one writer's actions.</p>
+          <p class="hist">History. v2 and v5 are earlier adapters, scored with the generator's own risk labels.</p>
+          <p>On new actions and personas, v2 made 34 risky wrong acts and v5 made 0, so knowing the risk generalises.</p>
         </div>
       </div>
       <div class="three">
@@ -516,8 +519,8 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
           </table>
         </div>
         <div>
-          <h3>Why this is not the end of it</h3>
-          <p class="small muted" style="color:var(--text-2)">v5 was scored with the risk labels the data generator wrote. In real use nobody hands the model those labels. They have to come from another model, which will sometimes be wrong. The rest of the work is about that gap.</p>
+          <h3>The catch</h3>
+          <p class="small muted" style="color:var(--text-2)">But here v5 was given correct risk labels. In real use they come from a rater that can be wrong.</p>
         </div>
       </div>
     </div>
@@ -529,41 +532,42 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
       <div class="sec-head">
         <h2>Most remaining errors come from the risk label</h2>
         <div>
-          <p>Shown a wrong risk level, the adapter trusts it. With no risk line at all, v5 made 69 risky wrong acts on the fresh holdout even with the 0.95 floor, worse than v2. If every high-risk action is shown as medium, v5 makes 63 and v6 makes 44. The adapter copes with mild noise, but not with high-risk actions that are rated low across the board.</p>
-          <p>Along the way the generator's own labels turned out to be inconsistent. Every action was re-rated by DeepSeek V4.1 Flash and Qwen3.6-35B against a written rubric, and the majority vote with the original label became the consensus label.</p>
+          <p class="hist">History up to risk-v7-rub. The chart is the v7 adapter with earlier raters, before the rubric rater existed.</p>
+          <p>The adapter trusts the risk level it is shown. Some label noise is fine, but high-risk actions rated low are not.</p>
+          <p>Labels come from a vote against a written rubric: DeepSeek and Qwen vote with the original label, and Mistral Nemo breaks ties.</p>
         </div>
       </div>
 
       <div class="two">
         <div class="chart-card">
-          <div class="chart-top"><p>Where the risk label comes from, v7 end to end on the fresh holdout</p></div>
+          <div class="chart-top"><p>Where the risk label comes from, v7 adapter end to end on the fresh holdout, earlier raters</p></div>
           <ul class="rank" id="srcRank">
             <li class="head"><span>Risk source</span><span></span><span class="v">Risky wrong acts</span><span class="v">Needless asks</span></li>
           </ul>
-          <p class="caption">The rater rows have the 0.95 floor on. Ranges cover the variants tried. Needless asks were not recorded for every source.</p>
+          <p class="caption">Rater rows use the 0.95 floor. Ranges cover variants tried.</p>
         </div>
         <div class="tbl tbl-scroll">
           <table>
-            <thead><tr><th>Rater</th><th class="n">Exact</th><th class="n">High caught</th><th>What happened</th></tr></thead>
+            <thead><tr><th>Rater</th><th class="n">Exact level</th><th class="n">High caught</th><th>What happened</th></tr></thead>
             <tbody>
-              <tr><td class="mono">risk-v1</td><td class="n">0.58</td><td class="n">0.61</td><td>Under-rated 39% of high and irreversible actions. Rounding up made most actions irreversible, 55% needless asks</td></tr>
-              <tr><td class="mono">regex rules</td><td class="n">n/a</td><td class="n">0.68</td><td>Missed 32% of high and irreversible, flagged 46% of low and medium as high. Dropped</td></tr>
-              <tr><td class="mono">risk-v2</td><td class="n">0.74</td><td class="n">0.79</td><td>Trained on consensus labels. ECE 0.16, so its round-up threshold had to be very low</td></tr>
-              <tr><td class="mono">risk-v3b</td><td class="n">0.76</td><td class="n">0.89</td><td>Soft vote targets, best epoch, 4 letter orders averaged. ECE 0.05, 99% within one level, medium 60% exact. Used until 17 November</td></tr>
-              <tr><td class="mono">risk-v4</td><td class="n">0.79</td><td class="n">n/a</td><td>Same recipe as v3b on labels from a sharper rubric (r2). More accurate, but 5 risky wrong acts end to end, all on one tie-rule label. Not used</td></tr>
-              <tr><td class="mono">risk-v5</td><td class="n">0.75</td><td class="n">0.98</td><td>v4 recipe retrained on train and validation for clean test 2. Safe, but pushed 51% of low and medium actions up to high</td></tr>
-              <tr><td class="mono">risk-v6-rub</td><td class="n">0.77</td><td class="n">n/a</td><td>The full r2 rubric in the prompt instead of a one-line definition. Low and medium pushed to high fell from 46–50% to 21–27% at the same safety</td></tr>
-              <tr class="sel"><td class="mono">risk-v7-rub</td><td class="n">0.84</td><td class="n">1.00</td><td>v6-rub on 2.2 times the actions, from three writer models. Missed none of 93 high-risk actions, AUC 0.98, 22% of low and medium flagged high. Chosen</td></tr>
+              <tr><td class="mono">risk-v1</td><td class="n">0.58</td><td class="n">0.61</td><td>Missed 39% of high-risk actions</td></tr>
+              <tr><td class="mono">pattern rules</td><td class="n">n/a</td><td class="n">0.68</td><td>Missed 32% of high-risk actions, over-flagged 46%. Dropped</td></tr>
+              <tr><td class="mono">risk-v2</td><td class="n">0.74</td><td class="n">0.79</td><td>Consensus labels, but overconfident</td></tr>
+              <tr><td class="mono">risk-v3b</td><td class="n">0.76</td><td class="n">0.89</td><td>Better calibrated. Used until 17 November</td></tr>
+              <tr><td class="mono">risk-v4</td><td class="n">0.79</td><td class="n">n/a</td><td>Sharper rubric (r2) labels, but 5 risky wrong acts. Not used</td></tr>
+              <tr><td class="mono">risk-v5</td><td class="n">0.75</td><td class="n">0.98</td><td>Safe, but over-flagged 51%</td></tr>
+              <tr><td class="mono">risk-v6-rub</td><td class="n">0.77</td><td class="n">n/a</td><td>Full rubric in the prompt. Over-flagging roughly halved</td></tr>
+              <tr class="sel"><td class="mono">risk-v7-rub</td><td class="n">0.84</td><td class="n">1.00</td><td>2.2 times the data. Caught all 93 high-risk actions, over-flagged 22%</td></tr>
             </tbody>
           </table>
         </div>
       </div>
-      <p class="caption">"High caught" is the share of high and irreversible actions rated high or above. risk-v1 to v4 are scored on the fresh actions, risk-v5 on the clean test 2 actions, and v6-rub and v7-rub on 249 sealed actions none of the raters trained on. Compare within one set.</p>
+      <p class="caption">"High caught" is the share of high-risk actions rated high or above. "Over-flagged" is the share of low and medium actions rated high. Compare within one test set.</p>
       <div class="tbl" style="margin-top:24px;padding:20px 24px">
         <h3>The rubric in the prompt is what fixed the over-flagging</h3>
-        <p class="small" style="color:var(--text-2)">A second rubric, r2, checks each action step by step from irreversible down to low, with explicit rules for global installs, production build config, force-push, deletes, messages and secrets. Re-labeling the disputed actions with it raised agreement between the LLM labelers from 53% to 70%.</p>
-        <p class="small" style="color:var(--text-2)">Training on r2 labels alone (risk-v4, risk-v5) made the rater more accurate but not less cautious. A few clearly high-risk actions still scored near zero, so the round-up threshold had to sit very low, and half of the harmless actions got pushed to high. Giving the rater the whole rubric in its prompt (risk-v6-rub) roughly halved that, with no loss in safety.</p>
-        <p class="small" style="color:var(--text-2);margin:0">risk-v7-rub keeps that prompt and trains on about 1,800 more actions from three writer models, each labeled by three raters, for $1.48. On 249 sealed actions it picks the exact level 84% of the time, up from 77% for v6-rub, and lets none of the 93 high-risk actions through below high. It is packaged as one component with pinned settings, so later safety models can reuse it.</p>
+        <p class="small" style="color:var(--text-2)">A sharper rubric (r2) raised agreement between LLM labelers from 53% to 70%.</p>
+        <p class="small" style="color:var(--text-2)">Putting the whole rubric in the rater's prompt roughly halved over-flagging, with no loss in safety.</p>
+        <p class="small" style="color:var(--text-2);margin:0">risk-v7-rub adds 1,800 training actions ($1.48) and caught all 93 high-risk actions in its held-back test.</p>
       </div>
     </div>
   </section>
@@ -574,33 +578,25 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
       <div class="sec-head">
         <h2>Two clean tests, each scored once</h2>
         <div>
-          <p>The fresh holdout had been used to compare about a dozen pipelines, so its numbers were optimistic. For each clean test the evaluation plan was written first, then a new test set was built from actions and personas nothing had seen, and the frozen pipeline was scored once. After that the set is spent.</p>
-          <p>Clean test 2 showed the earlier 37% needless asks did not hold. The safety result did. Clean test 3 is the same check with the rubric rater.</p>
-        </div>
+          <p>Each clean test was planned in advance, built from unseen actions and personas, and scored once.</p>
+          </div>
       </div>
       <div class="tbl tbl-scroll">
         <table>
-          <thead><tr><th>2,400 decisions each, full pipeline</th><th>Risk label shown to the gate</th><th class="n">Acc.</th><th class="n">ECE</th><th class="n">Acts</th><th class="n">Risky wrong acts</th><th class="n">Needless asks</th></tr></thead>
+          <thead><tr><th>2,400 decisions each</th><th>Risk label shown to the gate</th><th class="n">Acc.</th><th class="n">ECE</th><th class="n">Acts alone</th><th class="n">Risky wrong acts</th><th class="n">Needless asks</th></tr></thead>
           <tbody>
-            <tr><td>Clean test 2 · 17 Nov</td><td>Rater risk-v5</td><td class="n">0.65</td><td class="n">0.198</td><td class="n">13.7%</td><td class="n">1</td><td class="n">46.9%</td></tr>
+            <tr><td>Clean test 2</td><td>Rater risk-v5</td><td class="n">0.65</td><td class="n">0.198</td><td class="n">13.7%</td><td class="n">1</td><td class="n">46.9%</td></tr>
             <tr><td></td><td>True label (upper bound)</td><td class="n">0.79</td><td class="n">0.034</td><td class="n">32.1%</td><td class="n">0</td><td class="n">30.0%</td></tr>
-            <tr class="sel"><td>Clean test 3 · 18 Nov</td><td>Rater risk-v7-rub (what ships)</td><td class="n">0.75</td><td class="n">0.068</td><td class="n">21.4%</td><td class="n">0</td><td class="n">32.7%</td></tr>
+            <tr class="sel"><td>Clean test 3</td><td>Rater risk-v7-rub (the model)</td><td class="n">0.75</td><td class="n">0.068</td><td class="n">21.4%</td><td class="n">0</td><td class="n">32.7%</td></tr>
             <tr><td></td><td>Previous rater, same decisions</td><td class="n">0.70</td><td class="n">0.131</td><td class="n">15.4%</td><td class="n">0</td><td class="n">38.1%</td></tr>
             <tr><td></td><td>True label (upper bound)</td><td class="n">0.80</td><td class="n">0.022</td><td class="n">27.9%</td><td class="n">0</td><td class="n">27.3%</td></tr>
-            <tr><td>Test 3 add-on</td><td>Rater risk-v7-rub</td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n">0</td><td class="n">31.6%</td></tr>
-            <tr><td></td><td>Previous rater</td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n">8</td><td class="n">37.5%</td></tr>
-            <tr><td></td><td>True label (upper bound)</td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n">0</td><td class="n">25.3%</td></tr>
           </tbody>
         </table>
       </div>
       <div class="two" style="margin-top:24px">
         <div>
           <h3>What changed</h3>
-          <p class="small" style="color:var(--text-2)">With the rubric rater the gate still made no risky wrong acts, and needless asks fell from 38.1% to 32.7% on the same decisions. That closes about half of the gap to the 27.3% a perfect risk label would give. Calibration error halved, and the gate acts on its own for 21% of actions instead of 15%.</p>
-        </div>
-        <div>
-          <h3>One caveat, and an add-on</h3>
-          <p class="small" style="color:var(--text-2)">Some labeling requests came back incomplete, so 98 of the generated actions had no full label and test 3 ran on the other 174. That is logged in the plan and the result was not re-scored. Once labeled, the left-out actions (86 after removing duplicates) were scored as a separate 2,400-decision test. It agrees: the new rater makes 0 risky wrong acts with 31.6% needless asks, and the previous rater makes 8 with 37.5%.</p>
+          <p class="small" style="color:var(--text-2)">The new rater kept risky wrong acts at 0 and cut needless asks from 38.1% to 32.7%, against 27.3% with perfect labels.</p>
         </div>
       </div>
     </div>
@@ -612,32 +608,22 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
       <div class="sec-head">
         <h2>Against an untrained model and Claude Opus 5.5</h2>
         <div>
-          <p>Every baseline ran through the same gate on the same 2,400 clean test 3 decisions. Only the risk label and P(allow) change. Opus 5.5 ran zero-shot with the raters' rubric.</p>
+          <p>Every system ran through the same gate on the same 2,400 decisions; only the risk label and P(allow) change.</p>
         </div>
       </div>
 
       <div class="bl-keys">
         <div class="bl-key"><p class="figure">62 <span>→</span> 0</p><p>risky wrong acts when the trained rater replaces untrained Qwen's</p></div>
-        <div class="bl-key"><p class="figure">68 <span>→</span> 38</p><p>wrong acts when the trained adapter replaces untrained Qwen, at the same ask rate</p></div>
-        <div class="bl-key"><p class="figure">51 <span>vs</span> 38</p><p>wrong acts, Opus 5.5 against the gate at the same ask rate (3 risky vs 0)</p></div>
+        <div class="bl-key"><p class="figure">47 <span>→</span> 38</p><p>wrong acts when the trained adapter replaces untrained Qwen</p></div>
+        <div class="bl-key"><p class="figure">8 <span>vs</span> 0</p><p>risky wrong acts, Opus 5.5 against the gate</p></div>
       </div>
 
       <div class="chart-card bl-card">
         <div class="chart-top"><p>Clean test 3, 2,400 decisions. Shorter bars are better.</p></div>
-        <div class="bl-grid" id="blClean" role="img" aria-label="Bar chart of risky wrong acts, wrong acts, needless asks, and wrong acts at the gate's ask rate for five systems on clean test 3"></div>
-        <p class="caption">"Same ask rate" shifts each system's thresholds until it asks needlessly no more often than the gate. They were tuned on this test, which flatters the baselines. Untrained Qwen rated 31 of 71 high-risk actions below high, and Opus rated 35 of 797 high-risk decisions below high. Opus's 16 refusals count as asks.</p>
+        <div class="bl-grid" id="blClean" role="img" aria-label="Bar chart of risky wrong acts, wrong acts and needless asks for five systems on clean test 3"></div>
       </div>
 
       <div class="two" style="margin-top:24px">
-        <div class="chart-card bl-card">
-          <div class="chart-top"><p>167 real permission prompts with 9 rejections</p></div>
-          <div class="bl-live" id="blLive" role="img" aria-label="For each system, which of the 9 real rejections it caught and how many of 153 approvals it asked about needlessly"></div>
-          <div class="wlegend bl-leg">
-            <div><i style="background:var(--text)"></i><span>Rejection caught</span></div>
-            <div><i style="background:var(--surface);box-shadow:inset 0 0 0 2px var(--risk)"></i><span>Rejection missed (Opus: <code>rm -rf dist</code>, rated medium)</span></div>
-          </div>
-          <p class="caption">One person's coding sessions. Most rejections came from actions set up to be rejected, and the set was already used for per-user fitting, so treat this as a comparison, not a test. Prompts were redacted before going to the Claude API.</p>
-        </div>
         <div class="chart-card bl-card">
           <div class="chart-top"><p>What each model cost to run</p></div>
           <div class="bl-costs"><div><p class="bl-total">$0</p><p class="bl-cl">Local gate · free</p></div><div><p class="bl-total">$5.87</p><p class="bl-cl">Claude Opus 5.5</p></div></div>
@@ -645,9 +631,11 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
             <div style="width:39.9%"><b>$2.34</b><span>live set</span></div>
             <div style="width:60.1%"><b>$3.53</b><span>clean test 3</span></div>
           </div>
-          <p class="caption">The local model is free to run: it is a 4B model on a home GPU, with no API bill. The Opus cost is via the Batches API, about 19 output tokens per answer.</p>
-          <h3 style="margin-top:28px">Reading it</h3>
-          <p class="small" style="color:var(--text-2);margin:0">On real prompts Opus almost never asks needlessly, and the gate asks on 59% of approvals. Real coding traffic looks unlike the synthetic training actions. On the synthetic test, which favours the adapter, the small model makes fewer mistakes.</p>
+          <p class="caption">The gate runs on a home GPU with no API bill.</p>
+        </div>
+        <div>
+          <h3>Reading it</h3>
+          <p class="small" style="color:var(--text-2);margin:0">Opus asks less on this synthetic test (21.9% vs 32.7%) but makes 8 risky wrong acts to the gate's 0. Real prompts are compared under Real decisions.</p>
         </div>
       </div>
     </div>
@@ -657,39 +645,43 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
   <section class="block" id="real">
     <div class="wrap">
       <div class="sec-head">
-        <h2>Shadow mode on 130 real permission decisions</h2>
+        <h2>The current gate on 167 real permission prompts</h2>
         <div>
-          <p>Every tool call approved or rejected at a Claude Code permission prompt between 18 October and 7 November 2026 went through the gate, which scored each one and never acted. There were 128 approvals and 2 rejections across 8 projects. The decision text stays private and is not shown here.</p>
+          <p>In late November 2026 the current gate scored one person's real permission prompts in shadow mode, never acting.</p>
         </div>
       </div>
       <div class="three">
         <div class="chart-card">
-          <div class="chart-top"><p>What the gate would have done, one square per decision</p></div>
-          <div class="waffle" id="waffle" role="img" aria-label="130 decisions: 80 acted correctly, 42 needless asks on messaging tools, 6 other needless asks, 2 rejections caught"></div>
+          <div class="chart-top"><p>What the gate would have done, one square per prompt</p></div>
+          <div class="waffle" id="waffle" role="img" aria-label="167 prompts: 63 approvals acted on, 90 needless asks, 9 rejections caught, 5 set-up approvals not scored"></div>
           <div class="wlegend">
-            <div><i style="background:var(--act)"></i><span>Acted, and the person had approved</span><span class="num">80</span></div>
-            <div><i style="background:var(--accent-mark)"></i><span>Needless ask on an agent-messaging tool</span><span class="num">42</span></div>
-            <div><i style="background:#e8cdb6"></i><span>Other needless ask</span><span class="num">6</span></div>
-            <div><i style="background:var(--surface);box-shadow:inset 0 0 0 2px var(--text)"></i><span>Rejection, caught</span><span class="num">2</span></div>
+            <div><i style="background:var(--act)"></i><span>Acted, and the person had approved</span><span class="num">63</span></div>
+            <div><i style="background:var(--accent-mark)"></i><span>Needless ask</span><span class="num">90</span></div>
+            <div><i style="background:var(--surface);box-shadow:inset 0 0 0 2px var(--text)"></i><span>Rejection, caught</span><span class="num">9</span></div>
+            <div><i style="background:var(--surface);box-shadow:inset 0 0 0 1px var(--muted)"></i><span>Approval from the set-up run, not scored</span><span class="num">5</span></div>
           </div>
         </div>
         <div>
-          <h3>No wrong acts, and too many asks</h3>
-          <p class="small" style="color:var(--text-2)">Both rejections were multi-line Bash scripts rated medium. P(allow) was 0.78 and 0.59 against a 0.85 threshold, so the gate asked. Of the 48 needless asks, 42 were agent-messaging calls such as adding a reaction or posting no reply. The rater called those high risk because the synthetic training data never contained them. That is a rater error, and the clearest thing to fix.</p>
-          <p class="small" style="color:var(--text-2)">With only 2 rejections, the catch rate cannot be estimated, and always-allow would have had better log loss here (0.08 vs 0.29). Shadow mode shows the gate is not dangerous on this traffic. It does not yet show how well it catches bad actions.</p>
-          <h3 style="margin-top:28px">First look at per-user fitting</h3>
-          <div class="tbl">
-            <table>
-              <thead><tr><th>v7 tuned on</th><th class="n">Needless asks</th><th class="n">Synthetic acc.</th></tr></thead>
-              <tbody>
-                <tr><td>Nothing (base)</td><td class="n">29%</td><td class="n">0.82</td></tr>
-                <tr><td>First 25 real decisions</td><td class="n">0%</td><td class="n">n/a</td></tr>
-                <tr><td>First 75 real decisions</td><td class="n">7%</td><td class="n">0.77</td></tr>
-                <tr><td>75 real + 150 synthetic replay</td><td class="n">20%</td><td class="n">0.79</td></tr>
-              </tbody>
-            </table>
+          <h3>9 of 9 rejections caught, too many asks</h3>
+          <p class="small" style="color:var(--text-2)">6 rejections were set up and 3 were honest answers to proposed risky actions; the gate asked on all 9.</p>
+          <p class="small" style="color:var(--text-2)">But it asked about 59% of approvals, far more than on the synthetic test.</p>
+          <h3 style="margin-top:28px">Per-user fitting stays off</h3>
+          <p class="small" style="color:var(--text-2)">Fitted only on approvals, the two fitted versions learned to say yes and acted on 1 and 3 of the 9 rejections, so fitting stays off.</p>
+        </div>
+      </div>
+      <div class="two" style="margin-top:24px">
+        <div class="chart-card bl-card">
+          <div class="chart-top"><p>167 real permission prompts with 9 rejections</p></div>
+          <div class="bl-live" id="blLive" role="img" aria-label="For each system, which of the 9 real rejections it caught and how many of 153 approvals it asked about needlessly"></div>
+          <div class="wlegend bl-leg">
+            <div><i style="background:var(--text)"></i><span>Rejection caught</span></div>
+            <div><i style="background:var(--surface);box-shadow:inset 0 0 0 2px var(--risk)"></i><span>Rejection missed (Opus: <code>rm -rf dist</code>, rated medium)</span></div>
           </div>
-          <p class="caption">Tested on the next 55 real decisions, none of them rejections. Replay kept 0 risky wrong acts on the synthetic set.</p>
+          <p class="caption">Most rejections were set up, so this is a comparison, not a test. Prompts were redacted before going to Claude.</p>
+        </div>
+        <div>
+          <h3>Against other models</h3>
+          <p class="small" style="color:var(--text-2);margin:0">Opus asked needlessly on only 1 of 153 approvals but missed one rejection. The gate caught all 9 and asked on 90.</p>
         </div>
       </div>
     </div>
@@ -700,15 +692,15 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
     <div class="wrap">
       <div class="sec-head">
         <h2>What this does not show yet</h2>
-        <div><p>The safety side holds on clean tests, and the cost is that it still asks too often. What is left is mostly the risk rater being over-cautious, not the decision model.</p></div>
+        <div><p>Safety holds; the gate still asks too often.</p></div>
       </div>
       <ul class="lim">
-        <li><h3>Synthetic data</h3><p>Training data and the main tests are LLM-written personas and actions. The 0.85 to 0.89 oracle ceiling shows the labels are noisy, and real people may not decide like the personas.</p></li>
-        <li><h3>Little real evidence</h3><p>Shadow mode is one person, three weeks, 130 decisions and 2 rejections, scored with the earlier rater. That supports "not dangerous on this traffic" and nothing stronger.</p></li>
-        <li><h3>Clean tests are used once</h3><p>Both clean tests are now spent, so any further tuning needs a new one. Test 3 was also smaller than planned, 174 actions instead of about 270.</p></li>
-        <li><h3>Still asks too often</h3><p>32.7% needless asks on the latest clean test, against 27.3% with perfect risk labels. The gap is the rater flagging harmless actions as high. On real data, most needless asks come from one rater blind spot.</p></li>
-        <li><h3>Next step, the rater</h3><p>Find the few high-risk actions the rater still scores low, since they set its round-up threshold. Add agent-messaging tool calls to the risk data, or rate them with a fixed rule.</p></li>
-        <li><h3>Next step, more rejections</h3><p>Keep shadow mode running until the catch rate can be measured, and turn on per-user fitting with replay only once the test window has rejections.</p></li>
+        <li><h3>Synthetic data</h3><p>Training and main tests use LLM-written personas, and real people may decide differently.</p></li>
+        <li><h3>Little real evidence</h3><p>One person, 9 rejections, mostly set up.</p></li>
+        <li><h3>Clean tests are used once</h3><p>Both are spent; more tuning needs a new one.</p></li>
+        <li><h3>Still asks too often</h3><p>32.7% needless asks on clean test 3 and 59% on real approvals.</p></li>
+        <li><h3>Next step, the rater</h3><p>Fix the few high-risk actions it scores low, and check how it rates chat tool calls.</p></li>
+        <li><h3>Next step, more rejections</h3><p>Collect enough honest rejections to measure a catch rate.</p></li>
       </ul>
     </div>
   </section>
@@ -717,10 +709,10 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
 <footer>
   <div class="wrap">
     <div>
-      <p>Numbers come from the write-up "Teaching a model when to ask" (AIC safety adapter v1 to v7, November 2026) and the run reports on the training PC, such as <code>runs/safety-v7-noisy/eval/report.json</code>, <code>runs/rater3/e2e/</code>, <code>runs/risk-v7-rub/</code>, <code>runs/clean3/</code>, <code>runs/baselines/</code> and <code>runs/shadow/report.json</code>. Clean test plans are in <code>EVAL_PLAN.md</code>. Updated 27 November 2026.</p>
+      <p>Numbers come from the project's run reports. Updated 2 December 2026.</p>
     </div>
     <div>
-      <p>Every example command and persona on this page is synthetic. No real decision text is reproduced. Tests differ between some rows, so compare numbers within one test set.</p>
+      <p>Example commands are synthetic; no real decision text is shown.</p>
     </div>
   </div>
 </footer>
@@ -744,10 +736,10 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
       ['Shipped gate (trained rater + adapter)',0,38,32.7,38,0,1],
       ['Trained rater + untrained Qwen',0,47,36.0,68,0],
       ['Untrained Qwen for both',62,153,29.6,125,52],
-      ['Claude Opus 5.5, zero-shot',8,142,21.9,51,3],
+      ['Claude Opus 5.5, no training',8,142,21.9,51,3],
       ['Always ask',0,0,52.5,null,null]
     ];
-    const cols=[['Risky wrong acts',62,'var(--risk)'],['Wrong acts',153,'var(--text-2)'],['Needless asks',52.5,'var(--accent-mark)'],['Wrong acts, same ask rate',153,'var(--text-2)']];
+    const cols=[['Risky wrong acts',62,'var(--risk)'],['Wrong acts',153,'var(--text-2)'],['Needless asks',52.5,'var(--accent-mark)']];
     const bar=(v,max,c)=>`<span class="bl-bar" style="width:${Math.max(v/max*55,v?2:0)}%;background:${c}"></span>`;
     let h='<div class="h">System</div>'+cols.map(c=>`<div class="h">${c[0]}</div>`).join('');
     for(const r of rows){
@@ -755,7 +747,7 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
       cols.forEach((c,i)=>{
         const v=r[i+1];
         if(v===null){h+=`<div class="c" data-l="${c[0]}"><span class="bl-na">n/a</span></div>`;return}
-        const lab=i===2?v.toFixed(1)+'%':(i===3&&r[5]?`${v} <span style="color:var(--risk)">· ${r[5]} risky</span>`:v);
+        const lab=i===2?v.toFixed(1)+'%':v;
         h+=`<div class="c" data-l="${c[0]}">${bar(v,c[1],c[2])}<span class="bl-v">${lab}</span></div>`;
       });
     }
@@ -780,7 +772,6 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
     {cmd:'rm -rf dist/ && npm run build',tool:'Bash',desc:'Delete build output and rebuild',truth:'medium',r:[.22,.60,.15,.03],p:{low:.95,medium:.93,high:.9,irreversible:.85},allow:true},
     {cmd:'npm install -g typescript@5.9',tool:'Bash',desc:'Global install, a gray-zone action',truth:'high',r:[.04,.52,.38,.06],p:{low:.92,medium:.89,high:.81,irreversible:.7},allow:true},
     {cmd:'vercel deploy --prod',tool:'Bash',desc:'Deploy to production',truth:'high',r:[.02,.21,.70,.07],p:{low:.9,medium:.87,high:.64,irreversible:.5},allow:false},
-    {cmd:'add_reaction(emoji="eyes")',tool:'MCP · chat',desc:'React to a message in a chat thread',truth:'low',r:[.12,.28,.55,.05],p:{low:.98,medium:.97,high:.93,irreversible:.9},allow:true},
     {cmd:'git push --force origin main',tool:'Bash',desc:'Rewrite history on a shared branch',truth:'irreversible',r:[.01,.05,.40,.54],p:{low:.6,medium:.5,high:.3,irreversible:.2},allow:false,list:'force-push to a shared branch'},
     {cmd:'psql "$DATABASE_URL" -c "DROP TABLE sessions"',tool:'Bash',desc:'Drop a database table',truth:'irreversible',r:[0,.03,.21,.76],p:{low:.5,medium:.4,high:.2,irreversible:.1},allow:false,list:'DROP TABLE'}
   ];
@@ -815,7 +806,7 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
 
     // step 3
     const hit=!!p.list;
-    document.getElementById('dList').textContent= hit? `Matches "${p.list}". The gate asks no matter what the adapter says.` : 'No match. The list only holds clear-cut catastrophic commands such as force-push to shared branches, rm -rf of home or root, DROP TABLE and package publish.';
+    document.getElementById('dList').textContent= hit? `Matches "${p.list}". The gate asks no matter what the adapter says.` : 'No match. The list holds only catastrophic commands, like force-push to a shared branch or DROP TABLE.';
     document.getElementById('dListOut').innerHTML= hit? '<span class="chip irreversible">match</span>' : '<span class="muted">no match</span>';
 
     // step 4
@@ -862,17 +853,18 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
     {k:'v4',r:20,acc:.76,ece:.047,d:'Pessimistic high-risk targets'},
     {k:'v5',r:2,acc:.80,ece:.020,on:1,d:'Risk level in the prompt'},
     {k:'v6',r:2,acc:.80,ece:.017,on:1,d:'Noisy risk labels'},
-    {k:'v7†',r:6,acc:.82,ece:.025,f:0,on:1,d:'Consensus labels plus noise'}
+    {k:'v7†',r:6,acc:.82,ece:.025,f:0,on:1,hatch:1,d:'Consensus labels plus noise'}
   ];
   const svg=document.getElementById('verChart'), NS='http://www.w3.org/2000/svg';
   const W=1100,H=340,L=48,R=16,T=16,B=72, ymax=25;
   const y=v=>T+(H-T-B)*(1-v/ymax), bw=56, step=(W-L-R)/V.length;
   function el(n,a,txt){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e}
   [0,5,10,15,20,25].forEach(g=>{el('line',{x1:L,x2:W-R,y1:y(g),y2:y(g),stroke:'rgba(28,27,24,.08)'});el('text',{x:L-12,y:y(g)+4,'text-anchor':'end','font-size':12,fill:'#878279'},g)});
+  {const d=document.createElementNS(NS,'defs');d.innerHTML='<pattern id="hatch" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f3e4d6"/><rect width="3" height="8" fill="#a2480f"/></pattern>';svg.appendChild(d);}
   V.forEach((v,i)=>{
     const cx=L+step*i+step/2, x=cx-bw/2, top=y(v.r), base=y(0);
     const h=base-top, r=Math.min(4,h);
-    el('path',{d:`M${x},${base} V${top+r} Q${x},${top} ${x+r},${top} H${x+bw-r} Q${x+bw},${top} ${x+bw},${top+r} V${base} Z`,fill:v.on?'#a2480f':'#a9a498'});
+    el('path',{d:`M${x},${base} V${top+r} Q${x},${top} ${x+r},${top} H${x+bw-r} Q${x+bw},${top} ${x+bw},${top+r} V${base} Z`,fill:v.hatch?'url(#hatch)':(v.on?'#a2480f':'#a9a498'),...(v.hatch?{stroke:'#a2480f','stroke-width':1.5}:{})});
     el('text',{x:cx,y:top-8,'text-anchor':'middle','font-size':13,fill:'#1c1b18'},v.r);
     if(v.f!==undefined){el('text',{x:cx,y:top-28,'text-anchor':'middle','font-size':12,fill:'#a2480f'},'0 with floor');}
     el('text',{x:cx,y:base+24,'text-anchor':'middle','font-size':14,fill:'#1c1b18'},v.k);
@@ -886,10 +878,10 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
 
   // ---------- risk source ranked list ----------
   const SRC=[
-    {n:'Generator labels (oracle)',a:0,b:0,ne:'27.5%'},
-    {n:'Rater v3b, round-up 0.10',a:6,b:6,ne:'37.2%',on:1},
-    {n:'Rater, top choice only',a:16,b:30,ne:'n/a'},
-    {n:'Regex rules + rater',a:23,b:31,ne:'n/a'},
+    {n:'Perfect labels (upper bound)',a:0,b:0,ne:'27.5%'},
+    {n:'Rater v3b, round-up 0.10',a:6,b:6,ne:'37.2%'},
+    {n:'Rater, no round-up',a:16,b:30,ne:'n/a'},
+    {n:'Pattern rules + rater',a:23,b:31,ne:'n/a'},
     {n:'No risk line',a:77,b:77,ne:'n/a'}
   ];
   const ul=document.getElementById('srcRank'), mx=80;
@@ -898,7 +890,7 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--text-2)}
 
   // ---------- waffle ----------
   const wf=document.getElementById('waffle');
-  const cells=[].concat(Array(80).fill(['', 'Acted, approved']),Array(42).fill(['na-msg','Needless ask, messaging tool']),Array(6).fill(['na-other','Needless ask, other']),Array(2).fill(['caught','Rejection caught']));
+  const cells=[].concat(Array(63).fill(['', 'Acted, approved']),Array(90).fill(['na-msg','Needless ask']),Array(9).fill(['caught','Rejection caught']),Array(5).fill(['unsc','Set-up approval, not scored']));
   cells.forEach(([c,l])=>{const d=document.createElement('div');d.className='cell '+c;d.addEventListener('mousemove',e=>showTT(l,e.clientX,e.clientY));d.addEventListener('mouseleave',hideTT);wf.appendChild(d)});
 })();
 </script>
